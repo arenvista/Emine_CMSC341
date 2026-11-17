@@ -377,9 +377,9 @@ int Group::countDrones(Drone * drone){
     //recurisve call
     return 1 + countDrones(drone->m_left) + countDrones(drone->m_right); 
 }
-
+//helper function that finds the ids of all the dead drones
 void Group::fillIDArray(Drone * drone, int deadIDs[], int &deadDrones){
-
+    //recursivley goes through the tree to count the number of dead drones
     if (drone == nullptr){
         return;
     }
@@ -755,8 +755,9 @@ bool Show::setState(int group, int drone, STATE state){
         return false; 
     }
 
-    m_root->setState(drone, state);
-    return true;
+    //m_root->setState(drone, state);
+    return(m_root->setState(drone, state));
+    //return true;
 }
 
 //recurisve clear helper fucntion

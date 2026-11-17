@@ -153,8 +153,9 @@ class Tester{
     bool testHospitalCCEdge();//done
     bool testHospitalAONormal();//done
     bool testHospitalAOEdge();//done
-    bool testEmptyDequeue();//do
-    bool testIncompatibleMerge();//do
+    bool testEmptyDequeue();//done
+    bool testIncompatibleMerge();//done
+ 
 
     private:
     int countNodes(Patient * root);
@@ -261,6 +262,20 @@ int main(){
 
     cout << endl;
 
+    cout << "Test that attempting to dequeue an empty queue throws an out_of_range exception" << endl;
+
+    tester.testEmptyDequeue() ? cout << "Passed " << endl
+                                    : cout << "Fail" << endl;
+
+    cout << endl;
+
+    cout << "Test that attempting to merge queues with different priority functions throws a domain_error exception" << endl;
+
+    tester.testIncompatibleMerge() ? cout << "Passed " << endl
+                                    : cout << "Fail" << endl;
+
+    cout << endl;
+
     return 0;
 }
 
@@ -288,8 +303,9 @@ int priorityFn2(const Patient &patient) {
     return priority;
 }
 
+//helper function to ensure patient ids are unique 
 bool Tester::idUsed(int id[], int size, int idNum){
-
+    //checks if the randomly generated number is already used
     for (int i = 0; i < size; i++){
 
         if (id[i] == idNum){
@@ -300,14 +316,15 @@ bool Tester::idUsed(int id[], int size, int idNum){
     return true;
 }
 
+//helper function to generate a list of unique id's to use for each of the patients in the hospital
 void Tester::uniqueIDGen(int id[], int size, int min, int max){
     Random idGenerator(min, max);
 
     int usedID = 0;
-
+    //counts how many id's are being stored in list of unique ids 
     while (usedID < size){
         int idNum = idGenerator.getRandNum();
-
+        //checks that the number generated is in fact unique
         if (idUsed(id, usedID, idNum) != false){
             id[usedID] = idNum;
             usedID ++;
@@ -315,7 +332,7 @@ void Tester::uniqueIDGen(int id[], int size, int min, int max){
     }
 
 }
-
+//helper function to insert the patients using radnomly genreated list of unique ids into the hospital
 bool Tester::insertPatients(Hospital & hospital, int size){
     int * patientIds = new int[size];
     uniqueIDGen(patientIds, size, MINPATIENTID, MAXPATIENTID);
@@ -325,7 +342,7 @@ bool Tester::insertPatients(Hospital & hospital, int size){
     Random oxygenGen(MINOX,MAXOX);
     Random opinionGen(MINOPINION,MAXOPINION);
     Random temperatureGen(MINTEMP,MAXTEMP);
-
+    //loops through list of uunoique ids and inserts a patients for each into the hospital
     for (int i = 0; i < size; i++){
         Patient newPatient(patientIds[i], temperatureGen.getRandNum(),
          oxygenGen.getRandNum(), RRGen.getRandNum(), BPGen.getRandNum(), opinionGen.getRandNum());
@@ -341,6 +358,7 @@ bool Tester::insertPatients(Hospital & hospital, int size){
     return true;
 }
 
+//helper function to recursivley count the number of nodes in the heap
 int Tester::countNodes(Patient * root){
     if (root == nullptr){
         return 0; 
@@ -350,18 +368,19 @@ int Tester::countNodes(Patient * root){
     
 }
 
+//helper function that checks if the heap is ordered
 bool Tester::isHeapOrdered(Patient * root, prifn_t priFn, HEAPTYPE heapType){
 
     if (root == nullptr){
         return true; 
     }
-
+    //keeps track of prev priority (of parent node)
     int parentPrio = priFn(*root);
 
     if (root->m_left != nullptr){
 
         int leftPrio = priFn(*(root->m_left));
-
+        //for the specfic heap type check the correct node is the parent
         if( (heapType == MINHEAP && parentPrio > leftPrio) || (heapType == MAXHEAP && parentPrio < leftPrio )){
             return false; 
         }
@@ -370,15 +389,27 @@ bool Tester::isHeapOrdered(Patient * root, prifn_t priFn, HEAPTYPE heapType){
     if (root->m_right != nullptr){
 
         int rightPrio = priFn(*(root->m_right));
-
+        //for the specfic heap type check the correct node is the parent
         if( (heapType == MINHEAP && parentPrio > rightPrio) || (heapType == MAXHEAP && parentPrio < rightPrio )){
             return false; 
         }
     }
 
+    //recrusive calls to go through the whole heap to check 
+    if (isHeapOrdered(root -> m_left, priFn, heapType) == false){
+        return false; 
+    }
+    
+    if (isHeapOrdered(root -> m_right, priFn, heapType) == false){
+
+        return false;
+
+    }
+
     return true; 
 }
 
+//helper function that calculates the npl value for a specfic node
 int Tester::calcNPL(Patient * root){
 
     if (root == nullptr){
@@ -396,6 +427,7 @@ int Tester::calcNPL(Patient * root){
     return leftNPL + 1; 
 }
 
+//helper function that recurisvley checks the npl values in the heap
 bool Tester::testNPLVals(Patient * root){
 
     if (root == nullptr){
@@ -406,6 +438,7 @@ bool Tester::testNPLVals(Patient * root){
         return false;
     }
 
+    //recursive calls to gor through entire heap
     if (testNPLVals(root->m_left) == false){
         return false; 
     }
@@ -419,7 +452,9 @@ bool Tester::testNPLVals(Patient * root){
 
 }
 
+//helper function that ensurse heap is following lefitist rules
 bool Tester::testLeftist(Patient * root){
+
     if (root == nullptr){
         return true; 
     }
@@ -427,6 +462,7 @@ bool Tester::testLeftist(Patient * root){
     int leftNPL = -1;
     int rightNPL = -1;
 
+    //keep track of npl values for both left and right sides
     if (root->m_left != nullptr){
         leftNPL = root->m_left->m_npl;
     }
@@ -435,10 +471,12 @@ bool Tester::testLeftist(Patient * root){
         rightNPL = root->m_right->m_npl;
     }
 
+    //if right is bigger then something is wrong 
     if (rightNPL > leftNPL){
         return false; 
     }
 
+    //continue to recursivley go through heap and check other nodes
     if (testLeftist(root->m_left) != true){
         return false; 
     }
@@ -449,19 +487,21 @@ bool Tester::testLeftist(Patient * root){
     return true; 
 }
 
+//helper function that passes in a list to store all pointers used in the heap 
 void Tester::collectNodes(Patient * nodes[], Patient * root, int & numNodes){
     
     if (root != nullptr){
         nodes[numNodes] =  root;
         numNodes++;
-
+        //continue to recursivley go through the heap 
         collectNodes(nodes, root->m_left, numNodes);
         collectNodes(nodes, root->m_right, numNodes);
     }
 }
 
+//helper function to check if same patient nodes exist in the heap 
 bool Tester::doesPointerExist(Patient * nodesBefore[], Patient * pointerNode, int & numNodes){
-
+    //after collect all nodes in a heap it comapres it to the nodes in the list that were stored before any changes were made
     for (int i = 0; i < numNodes; i++){
         if (nodesBefore[i] == pointerNode){
             return true; 
@@ -471,8 +511,9 @@ bool Tester::doesPointerExist(Patient * nodesBefore[], Patient * pointerNode, in
     return false; 
 }
 
+//helper function that check the euqality of two heaps
 bool Tester::testTreeEquality(Patient * treeOne, Patient * treeTwo){
-
+    //if one is nullptr the matching node also should be 
     if (treeOne == nullptr){
         if (treeTwo != nullptr){
             return false;
@@ -481,12 +522,14 @@ bool Tester::testTreeEquality(Patient * treeOne, Patient * treeTwo){
         return true; 
     }
 
+    //checks the member variables for each node of the two heaps to ensure equality
     if ((treeOne->m_BP != treeTwo->m_BP) || (treeOne->m_npl != treeTwo->m_npl) || (treeOne->m_opinion != treeTwo->m_opinion) ||
         (treeOne->m_oxygen != treeTwo->m_oxygen) || (treeOne->m_patient!= treeTwo->m_patient) ||
         (treeOne->m_RR != treeTwo->m_RR) || (treeOne->m_temperature != treeTwo->m_temperature)){
         return false;
     }
 
+    //recrusivley calls to check all nodes in entire heap/tree
     if (testTreeEquality(treeOne->m_left, treeTwo->m_left) != true){
         return false;
     }
@@ -507,10 +550,11 @@ and check that the heap property is satisfied at every node
 */
 
 bool Tester::testInsertMIN(){
+    //creates a hospital with that size and specific heap
     int size = 300;
     Hospital hospital(priorityFn2, MINHEAP, SKEW, 10, 100001);
 
-
+    //calls helper function to insert the patients with unique ids
     if (insertPatients(hospital, size) != true){
         return false; 
     }
@@ -522,7 +566,7 @@ bool Tester::testInsertMIN(){
     if (countNodes(hospital.m_heap) != 300){
         return false; 
     }
-
+    //checks if heap is correctly ordered as a min heap
     if (isHeapOrdered(hospital.m_heap, hospital.getPriorityFn(), hospital.m_heapType) != true){
         return false; 
     }
@@ -540,7 +584,7 @@ bool Tester::testInsertMAX(){
     int size = 300;
     Hospital hospital(priorityFn1, MAXHEAP, SKEW, 10, 100001);
 
-
+    //helper function to insert patients in hospital with unique ids
     if (insertPatients(hospital, size) != true){
         return false; 
     }
@@ -552,7 +596,7 @@ bool Tester::testInsertMAX(){
     if (countNodes(hospital.m_heap) != 300){
         return false; 
     }
-
+    //checks that hospital is ordered as a maxheap
     if (isHeapOrdered(hospital.m_heap, hospital.getPriorityFn(), hospital.m_heapType) != true){
         return false; 
     }
@@ -567,29 +611,31 @@ we check whether all removals happen in the correct patient.
 */
 
 bool Tester::testRemovalMIN(){
+    
     int size = 300;
     Hospital hospital(priorityFn2, MINHEAP, SKEW, 10, 100001);
 
-
+    //uses helper function to insert patients in the hospital with unique ids
     if (insertPatients(hospital, size) != true){
         return false; 
     }
-
+    //tracking the cur patients/nodes priority as well as the object
     Patient curPatient = hospital.getNextPatient();
     int prevPatientPrio = priorityFn2(curPatient);
 
+    //goes through entire heap to check each node/patient
     for (int i = 1; i < size; i++ ){
-
+        //retrieves next priorty and patient
         curPatient = hospital.getNextPatient();
         int curPatientPrio = priorityFn2(curPatient);
-
+        //compares each 
         if(curPatientPrio < prevPatientPrio){
             return false;
         }
-
+        //saves the current as the previous to keep comparing 
         prevPatientPrio = curPatientPrio;
     }
-
+    //hospital should now be empty
     if (hospital.m_size != 0){
         return false; 
     }
@@ -608,26 +654,26 @@ bool Tester::testRemovalMAX(){
     int size = 300;
     Hospital hospital(priorityFn1, MAXHEAP, SKEW, 10, 100001);
 
-
+    //uses helper function to insert the patients with unique ids into the hospital
     if (insertPatients(hospital, size) != true){
         return false; 
     }
-
+    //keeps track of cur patient and stores its priority to compare to next one
     Patient curPatient = hospital.getNextPatient();
     int prevPatientPrio = priorityFn1(curPatient);
-
+    //goes through enitre heap to check all nodes/patients
     for (int i = 1; i < size; i++ ){
-
+        //retrieves next patient/node to store it's priority 
         curPatient = hospital.getNextPatient();
         int curPatientPrio = priorityFn1(curPatient);
-
+        //compares the prev and cur priorities 
         if(curPatientPrio > prevPatientPrio){
             return false;
         }
-
+        //stores cur as prev to continue comparing the previous to the next removed/retrieved node/patient
         prevPatientPrio = curPatientPrio;
     }
-
+    //hospital should now be empty
     if (hospital.m_size != 0){
         return false; 
     }
@@ -645,11 +691,11 @@ bool Tester::testNPLVals(){
     int size = 300;
     Hospital hospital(priorityFn2, MINHEAP, LEFTIST, 10, 100001);
 
-
+    //calls helper function to insert patients with unique ids into the hospital 
     if (insertPatients(hospital, size) != true){
         return false; 
     }
-
+    //hostpital should have 300 nodes/patients
     if (hospital.m_size != 300){
         return false; 
     }
@@ -657,7 +703,7 @@ bool Tester::testNPLVals(){
     if (countNodes(hospital.m_heap) != 300){
         return false; 
     }
-
+    //calls helper function to ensure correctect npl values are stored in each node/patients
     if (testNPLVals(hospital.m_heap) != true){
         return false; 
     }
@@ -676,11 +722,11 @@ bool Tester::testLeftistProper(){
     int size = 300;
     Hospital hospital(priorityFn2, MINHEAP, LEFTIST, 10, 100001);
 
-
+    //calls helper function to insert patients with unique ids into the hospital
     if (insertPatients(hospital, size) != true){
         return false; 
     }
-
+    //hospital should now have 300 nodes/patients
     if (hospital.m_size != 300){
         return false; 
     }
@@ -688,7 +734,7 @@ bool Tester::testLeftistProper(){
     if (countNodes(hospital.m_heap) != 300){
         return false; 
     }
-
+    //calls helper function to ensure that leftist properites or upheld (Lnpl > Rnpl)
     if(testLeftist(hospital.m_heap) != true){
         return false; 
     }
@@ -705,32 +751,34 @@ bool Tester::testChangingPriorFunc(){
     int size = 150;
     Hospital hospital(priorityFn2, MINHEAP, LEFTIST, 10, 100001);
 
-
+    //calls helper function to insert patients with unique ids into the hospital
     if (insertPatients(hospital, size) != true){
         return false; 
     }
 
+    //collects all the node/patient pointers into a list before any changes are made
     Patient * nodesBefore[150];
+    //count of how many nodes
     int numNodesBefore = 0;
     collectNodes(nodesBefore, hospital.m_heap, numNodesBefore);
-
+    //collectNodes updates the numNodesBefore based on how many it collected
     if (numNodesBefore != 150){
         return false; 
     }
-
+    //change the priority function
     hospital.setPriorityFn(priorityFn1, MAXHEAP);
 
-
+    //repeat the same process that was done before
     Patient * nodesAfter[150];
     int numNodesAfter = 0;
     collectNodes(nodesAfter, hospital.m_heap, numNodesAfter);
 
-   
+    //there should still be the same amount of nodes/patients
     if (numNodesAfter != 150){
       return false; 
     }
 
-   
+    //should now have different priority function since it is a max heap
     if (hospital.getPriorityFn() != priorityFn1){
         return false;
     }
@@ -743,10 +791,12 @@ bool Tester::testChangingPriorFunc(){
         return false; 
     }
 
+    //helper function called to check that heap is now ordered as a max heap
     if (isHeapOrdered(hospital.m_heap, priorityFn1, MAXHEAP) != true){
         return false; 
     }
 
+    //compares the list of patient pointer from before the change and after the change are the same by comparing adresses
     for (int i = 0; i < numNodesAfter; i++){
         if (doesPointerExist(nodesAfter, nodesBefore[i], numNodesAfter) == false){
             return false; 
@@ -766,30 +816,27 @@ bool Tester::testMergeOnEmptyQue(){
     int size = 150;
     Hospital hospitalFilled(priorityFn2, MINHEAP, LEFTIST, 10, 100001);
 
-
+    Hospital copyHospital(hospitalFilled);
+    //calls helper function to insert patients with unique ids into the hospital
     if (insertPatients(hospitalFilled, size) != true){
         return false; 
     }
-    
-    int sizeEmpty = 0;
+    //creates an empty hospital
     Hospital hospitalEmpty(priorityFn2, MINHEAP, LEFTIST, 10, 100002);
-
-
-    if (insertPatients(hospitalEmpty, sizeEmpty) != true){
-        return false; 
-    }
 
     hospitalEmpty.mergeWithQueue(hospitalFilled);
 
+    //empty hospital should now be filled
     if (hospitalEmpty.m_size != 150){
         return false; 
     }
 
+    //filled hospital should be left empty
     if (hospitalFilled.m_size != 0){
         return false;
     }
 
-        if (hospitalFilled.m_heap != nullptr){
+    if (hospitalFilled.m_heap != nullptr){
         return false;
     }
     
@@ -801,6 +848,7 @@ bool Tester::testMergeOnEmptyQue(){
         return false;
     }
 
+    //checks that hospital is ordered correctly
     if (isHeapOrdered(hospitalEmpty.m_heap, hospitalEmpty.getPriorityFn(), hospitalEmpty.m_heapType) != true){
         return false; 
     }
@@ -818,14 +866,15 @@ bool Tester::testHospitalCCNormal(){
     int size = 250;
     Hospital hospitalOne(priorityFn2, MINHEAP, SKEW, 7, 100002);
 
-
+    //fills hospital with patients with unique ids
     if (insertPatients(hospitalOne, size) != true){
         return false; 
     }
 
+    //copy filled hospital into new one
     Hospital hospitalTwo(hospitalOne);
 
-  
+    //check for equality 
     if (hospitalOne.m_size != hospitalTwo.m_size){
         return false; 
     }
@@ -851,8 +900,27 @@ bool Tester::testHospitalCCNormal(){
         return false; 
     }
 
+    if (hospitalOne.m_heap == hospitalTwo.m_heap && hospitalTwo.m_heap != nullptr) {
 
+        return false;
+
+    }
+
+    //checks if trees are same using the helper function
     if (testTreeEquality(hospitalOne.m_heap, hospitalTwo.m_heap) != true){
+        return false; 
+    }
+
+    //testing removing a patient from the copied hospital 
+    hospitalTwo.getNextPatient();
+
+    //size of copied hospital should go down
+    if (hospitalTwo.m_size != 249){
+        return false; 
+    }
+
+    //og hospital size should stay the same
+    if (hospitalOne.m_size != 250){
         return false; 
     }
 
@@ -864,16 +932,17 @@ Test the Hospital class copy constructor for an edge case.
 */
 
 bool Tester::testHospitalCCEdge(){
-
+    //copy a empty hospital object into the new hospital object
     Hospital hospitalOne;
 
     Hospital hospitalTwo(hospitalOne);
 
-  
+    //copied hosptial should have no nodes/patients
     if (hospitalTwo.m_size != 0){
         return false; 
     }
 
+    //copied hospital's root should remian nullptr
     if (hospitalTwo.m_heap != nullptr){
         return false; 
     }
@@ -889,7 +958,7 @@ bool Tester::testHospitalAONormal(){
     int size = 250;
     Hospital hospitalOne(priorityFn2, MINHEAP, SKEW, 7, 100001);
 
-
+    //call helper function to insert patients
     if (insertPatients(hospitalOne, size) != true){
         return false; 
     }
@@ -897,12 +966,13 @@ bool Tester::testHospitalAONormal(){
     int sizeTwo = 150;
     Hospital hospitalTwo(priorityFn2, MINHEAP, SKEW, 7, 100002);
 
+    //call helper function to insert patients
     if (insertPatients(hospitalTwo, sizeTwo) != true){
         return false; 
     }
 
     hospitalTwo = hospitalOne;
-
+    //member variables should equal
     if (hospitalOne.m_size != hospitalTwo.m_size){
         return false; 
     }
@@ -933,6 +1003,19 @@ bool Tester::testHospitalAONormal(){
         return false; 
     }
 
+    //testing removing a patient from the copied hospital 
+    hospitalTwo.getNextPatient();
+
+    //size of copied hospital should go down
+    if (hospitalTwo.m_size != 249){
+        return false; 
+    }
+
+    //og hospital size should stay the same
+    if (hospitalOne.m_size != 250){
+        return false; 
+    }
+
     return true;
 }
 
@@ -945,15 +1028,16 @@ bool Tester::testHospitalAOEdge(){
     int size = 150;
     Hospital hospitalOne(priorityFn2, MINHEAP, SKEW, 7, 100001);
 
-
+    //call helper function to insert randomly
     if (insertPatients(hospitalOne, size) != true){
         return false; 
     }
 
     Hospital hospitalTwo;
-
+    //asign a empty hospital to a filled one
     hospitalOne = hospitalTwo;
 
+    //the filled hospital should now be empty
     if (hospitalOne.m_size != 0){
         return false; 
     }
@@ -970,7 +1054,24 @@ Test that attempting to dequeue an empty queue throws an out_of_range exception.
 */
 
 bool Tester::testEmptyDequeue(){
-    return true;
+    //attempts to deque from empty hospital
+    Hospital emptyHospital;
+
+    try{
+        emptyHospital.getNextPatient();
+
+    }
+    //should throw and catch the exception
+    catch(out_of_range & e){
+            return true;
+    }
+
+    catch(...){
+        return false; 
+    }
+
+    return false; 
+
 }
 
 /*
@@ -978,5 +1079,31 @@ Test that attempting to merge queues with different priority functions throws a 
 */
 
 bool Tester::testIncompatibleMerge(){
-    return true;
+    int size = 300;
+    Hospital hospitalMin(priorityFn2, MINHEAP, SKEW, 10, 100001);
+
+    if (insertPatients(hospitalMin, size) != true){
+        return false; 
+    }
+
+    Hospital hospitalMax(priorityFn1, MAXHEAP, SKEW, 10, 100002);
+
+    if (insertPatients(hospitalMax, size) != true){
+        return false; 
+    }
+
+    try{
+        hospitalMax.mergeWithQueue(hospitalMin);
+    }
+    //should throw and catch exception since priority functions don't match
+    catch( domain_error & e){
+        return true;
+    }
+
+
+    catch(...){
+        return false;
+    }
+
+    return false;
 }

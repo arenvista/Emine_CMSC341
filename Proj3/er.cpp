@@ -30,11 +30,6 @@ Hospital::~Hospital(){
 
 //calls a recursive clear helper to handle the deletion
 void Hospital::clear() {
-  //checks if tree is empty before calling helper function
-  if(m_heap == nullptr){
-      return;
-  }
-
 
   clearHelper(m_heap);
   //reiniatilize the member variables
@@ -49,6 +44,7 @@ void Hospital::clear() {
 
 //helper function that recursivley traverses to delete every node/patient
 void Hospital::clearHelper(Patient * patient){
+  //checks if tree is empty before calling helper function
   if(patient == nullptr){
     return;
   }
@@ -121,19 +117,27 @@ void Hospital::mergeWithQueue(Hospital& rhs) {
 
   //if the rhs is empty then there is nothing to merge so return
   if (rhs.m_heap == nullptr){
+
+    //should thorw error/exception if they don't match
+    if (m_priorFunc != nullptr && (m_priorFunc != rhs.m_priorFunc || m_heapType != rhs.m_heapType 
+      || m_structure != rhs.m_structure)){
+        throw domain_error("These heaps are not compatible");
+    }
+
+    //other then that if rhs is just empty return
     return;
   }
 
   //is the lhs is empty then insert at the root
-  if(m_heap == nullptr){
+  if (m_heap == nullptr){
 
     //check for that lhs prior func is intialized then check compatibility of the heaps
-    if(m_priorFunc != nullptr && (m_priorFunc != rhs.m_priorFunc || m_heapType != rhs.m_heapType 
+    if (m_priorFunc != nullptr && (m_priorFunc != rhs.m_priorFunc || m_heapType != rhs.m_heapType 
       || m_structure != rhs.m_structure)){
         throw domain_error("These heaps are not compatible");
       }
     //if the prior func is not set then copy over what the rhs has and continue to merge
-    if(m_priorFunc == nullptr){
+    if (m_priorFunc == nullptr){
       m_priorFunc = rhs.m_priorFunc;
       m_heapType = rhs.m_heapType;
       m_structure = rhs.m_structure;
@@ -448,7 +452,7 @@ void Hospital::preOrderTraversal(Patient * root) const{
 
   //print out info of the patient in order
   cout << "[" << m_priorFunc(*root) << "]" << " Patient ID: "
-  << root->m_patient << " blood Pressure: " << root->m_BP << " temperature: "
+  << root->m_patient << "," << " blood pressure: " << root->m_BP << "," << " temperature: "
   << root->m_temperature << endl;
 
   //continue to for through the tree
@@ -508,7 +512,7 @@ Patient * Hospital::copyHelper( Patient * rhsRoot){
 
 //////////////////////////////////////////////////////////////
 
-//creates new regio with pazzed in size for the capacity
+//creates new region with passed in size for the capacity
 Region::Region(int size){
   m_capacity = size;
   m_size = 0;
@@ -553,7 +557,7 @@ If dequeue operation is successful it returns true.
 */
 
 bool Region::getHospital(Hospital & hospital){
-  //checks that heap actually sores a hospital to deque
+  //checks that heap actually stores a hospital to deque
   if (m_size == 0){
     return false;
   }
