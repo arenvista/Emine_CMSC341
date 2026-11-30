@@ -132,6 +132,11 @@ class CarDB{
     * Private function declarations go here! *
     ******************************************/
     
+    int getTableIndex(string model, int tableCap, prob_t probeFunct, int iteration)const;
+    int findCarIndex(string model, int dealer, Car ** table, int tableCap, prob_t probeFunct)const;
+    void transferDataTable();
+    
+    
 
 };
 #endif
